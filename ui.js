@@ -6,6 +6,8 @@ function invalidate(){last=null;$('results').hidden=true;$('export').disabled=tr
 function info(id,text,error=false){put(id+'-info',text);$(id+'-info').classList.toggle('error',error);}
 function updateBusy(){$('evaluate').disabled=busy.audit||busy.run;}
 async function readFile(id){
+ // Never mix a synthetic counterpart with user-provided evidence.
+ if(synthetic){const other=id==='audit'?'run':'audit';generation[other]++;busy[other]=false;invalid[other]=false;$(other).value='';info(other,'Not supplied');audit=null;run=null;$('commit').value='';}
  const token=++generation[id];invalidate();synthetic=false;busy[id]=false;invalid[id]=false;
  if(id==='audit')audit=null;else run=null;
  const file=$(id).files[0];if(!file){info(id,'Not supplied');updateBusy();return;}
