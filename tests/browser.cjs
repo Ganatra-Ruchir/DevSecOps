@@ -32,6 +32,8 @@ const server=http.createServer((req,res)=>{const file=assets[req.url];if(!file){
   assert.ok(await page.locator('[data-scenario=pass]').isVisible());
  }
  await page.setViewportSize({width:1440,height:900});
+ await page.locator('[data-scenario=fail]').click();await page.evaluate(()=>scrollTo(0,0));
+ if(process.env.CI){fs.mkdirSync('visual-qa',{recursive:true});await page.screenshot({path:'visual-qa/desktop.png',animations:'disabled'});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'visual-qa/mobile.png',animations:'disabled',fullPage:true});await page.setViewportSize({width:1440,height:900});}
  await page.locator('.hero-primary').click();
  assert.equal(await page.evaluate(()=>location.hash),'#workspace');
  await page.locator('#sample').focus();await page.locator('#sample').press('Enter');
