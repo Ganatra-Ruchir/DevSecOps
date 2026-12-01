@@ -1,0 +1,9 @@
+{
+  "maxHigh": 0,
+  "maxCritical": 0,
+  "requiredJobs": [
+    "test",
+    "build"
+  ],
+  "expectedCommit": "0000000000000000000000000000000000000000"
+}
