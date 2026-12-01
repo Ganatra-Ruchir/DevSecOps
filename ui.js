@@ -1,6 +1,42 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const put=(id,text)=>$(id).textContent=String(text);
+/* Independent synthetic hero scenarios. Never populate real workspace evidence. */
+const demoPolicy={maxHigh:0,maxCritical:0,requiredJobs:['test','build'],expectedCommit:'a'.repeat(40)};
+function showScenario(scenario){
+ const high=scenario==='fail'?1:0;
+ const audit={auditReportVersion:2,vulnerabilities:high?{'synthetic-package':{severity:'high'}}:{},metadata:{vulnerabilities:{info:0,low:0,moderate:0,high,critical:0,total:high}}};
+ const run=scenario==='unknown'?null:{headSha:demoPolicy.expectedCommit,status:'completed',conclusion:'success',jobs:demoPolicy.requiredJobs.map(name=>({name,status:'completed',conclusion:'success'}))};
+ const result=ReleaseGate.evaluate({audit,run,policy:demoPolicy});
+ $('hero-board').dataset.outcome=result.status;
+ for(const severity of ['critical','high','moderate','low'])put('demo-'+severity,result.dependencies?.[severity]??'—');
+ const jobs=result.ci?.required??[];
+ const passed=jobs.filter(j=>j.status==='pass').length;
+ const ci=result.ci?.overall??'unknown';
+ put('demo-ci',ci==='pass'?'Passed':ci==='fail'?'Failed':'Missing');
+ put('demo-ci-icon',ci==='pass'?'✓':ci==='fail'?'×':'—');
+ put('demo-jobs',result.ci?passed+' / '+demoPolicy.requiredJobs.length+' required jobs':'CI not supplied');
+ document.querySelectorAll('.job-meter span').forEach((node,i)=>node.dataset.state=jobs[i]?.status??'unknown');
+ put('demo-decision',({pass:'Meets policy',fail:'Blocked',unknown:'Insufficient evidence'})[result.status]);
+ put('demo-reason',result.status==='fail'?'High severity exceeds the selected limit.':result.status==='pass'?'All supplied checks meet the selected criteria.':'CI evidence is needed before a decision.');
+ const count=result.checks.filter(c=>c.status==='pass').length;
+ put('demo-count',count+' / '+result.checks.length+' checks passed');
+ const dependencyChecks=result.checks.filter(c=>['audit','high','critical'].includes(c.id));
+ const groupStatus=checks=>checks.some(c=>c.status==='fail')?'fail':checks.length&&checks.every(c=>c.status==='pass')?'pass':'unknown';
+ const states={audit:groupStatus(dependencyChecks),commit:result.checks.find(c=>c.id==='commit')?.status??'unknown',jobs:groupStatus(result.checks.filter(c=>c.id==='job')),policy:result.status};
+ document.querySelectorAll('.timeline-step').forEach(node=>{const state=states[node.dataset.check];node.dataset.state=state;node.setAttribute('aria-label',node.textContent.trim()+': '+state);});
+ document.querySelectorAll('[data-scenario]').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.scenario===scenario)));
+}
+document.querySelectorAll('[data-scenario]').forEach(node=>node.addEventListener('click',()=>showScenario(node.dataset.scenario)));
+showScenario('fail');
+const scene=document.querySelector('.hero-scene');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const pointer=matchMedia('(pointer: fine)');
+let tiltFrame=0;
+scene.addEventListener('pointermove',event=>{if(motion.matches||!pointer.matches)return;const bounds=scene.getBoundingClientRect();const x=(event.clientX-bounds.left)/bounds.width-.5,y=(event.clientY-bounds.top)/bounds.height-.5;cancelAnimationFrame(tiltFrame);tiltFrame=requestAnimationFrame(()=>{scene.style.setProperty('--tilt-x',(-y*3).toFixed(2)+'deg');scene.style.setProperty('--tilt-y',(x*4).toFixed(2)+'deg');});});
+function resetTilt(){cancelAnimationFrame(tiltFrame);scene.style.setProperty('--tilt-x','0deg');scene.style.setProperty('--tilt-y','0deg');}
+scene.addEventListener('pointerleave',resetTilt);motion.addEventListener('change',resetTilt);
+
 let audit=null,run=null,last=null,synthetic=false;const generation={audit:0,run:0};const busy={audit:false,run:false};const invalid={audit:false,run:false};
 function invalidate(){last=null;$('results').hidden=true;$('export').disabled=true;$('error').hidden=true;}
 function info(id,text,error=false){put(id+'-info',text);$(id+'-info').classList.toggle('error',error);}

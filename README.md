@@ -31,7 +31,7 @@ node tests/browser.cjs
 CI runs unit and Chromium tests with synthetic fixtures. Browser tests cover input errors, no synthetic/real mixing, policy changes, exports, clear/reset, keyboard interaction, five viewport widths, and network isolation. Hosted and rendered visual QA are separate release requirements.
 
 ## Design
-Warm industrial paper #FFFDF9, canvas #F6F3EE, graphite #28231F, terracotta #A63D24. Use accent for interactive focus, dark only in the introduction, explicit semantic outcome text, solid control borders and compact tables. No decorative motion required for an evidence review.
+Approved signal-red editorial concept: black #111111, concrete #E7E5DF, signal red #DE432E for display emphasis on dark surfaces, accessible action red #A82C1C on light surfaces, paper #F8F7F3, ink #151515. Use bold system sans and monospace labels, hard-edge panels and architectural layers. Hero evidence board is an isolated synthetic scenario driven by the same policy evaluator; it never populates user evidence. Outcome colors and labels reflect real pass/fail/unknown checks. Finite entrance animations, bounded pointer tilt on fine pointers, no continuous animation, and reduced-motion support. No invented uptime, performance, compliance, signed commit, or scanner metrics. Navigation opens real workspace sections; no sign-in or pricing placeholders. CI captures desktop and mobile screenshots for visual review.
 
 ## Scope
 The earlier description of a Next.js, Go and Kubernetes enterprise SAST/DAST platform was conceptual and is not implemented. Future extensions should use documented report formats and explicit evidence checks rather than unsupported scanner claims.
