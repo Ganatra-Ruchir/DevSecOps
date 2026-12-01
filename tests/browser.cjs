@@ -34,6 +34,21 @@ const server=http.createServer((req,res)=>{const file=assets[req.url];if(!file){
  await page.setViewportSize({width:1440,height:900});
  await page.locator('[data-scenario=fail]').click();await page.evaluate(()=>scrollTo(0,0));
  if(process.env.CI){fs.mkdirSync('visual-qa',{recursive:true});await page.screenshot({path:'visual-qa/desktop.png',animations:'disabled'});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'visual-qa/mobile.png',animations:'disabled',fullPage:true});await page.setViewportSize({width:1440,height:900});}
+ // Exercise the real animated view in a separate context.
+ const animated=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
+ const motionPage=await animated.newPage();
+ await motionPage.route('**/*',r=>{if(!r.request().url().startsWith(origin+'/'))return r.abort();return r.continue()});
+ await motionPage.goto(origin+'/');
+ await motionPage.evaluate(async()=>{await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})));});
+ const transform=await motionPage.locator('.board-wrap').evaluate(e=>getComputedStyle(e).transform);
+ assert.notEqual(transform,'none','Full-motion board must have perspective');
+ const scene=await motionPage.locator('.hero-scene').boundingBox();
+ await motionPage.mouse.move(scene.x+scene.width*.75,scene.y+scene.height*.35);
+ await motionPage.waitForFunction(()=>document.querySelector('.hero-scene').style.getPropertyValue('--tilt-y')!=='0deg'&&document.querySelector('.hero-scene').style.getPropertyValue('--tilt-y')!=='');
+ await motionPage.mouse.move(5,5);
+ await motionPage.waitForFunction(()=>document.querySelector('.hero-scene').style.getPropertyValue('--tilt-y')==='0deg');
+ if(process.env.CI){await motionPage.evaluate(async()=>{await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})));});await motionPage.screenshot({path:'visual-qa/desktop-motion.png',animations:'disabled'});}
+ await animated.close();
  await page.locator('.hero-primary').click();
  assert.equal(await page.evaluate(()=>location.hash),'#workspace');
  await page.locator('#sample').focus();await page.locator('#sample').press('Enter');
