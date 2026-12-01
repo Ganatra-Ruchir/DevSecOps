@@ -14,4 +14,8 @@ jobs:
           node-version: '22'
       - run: node --check gate.js
       - run: node --check gate-cli.cjs
+      - run: node --check ui.js
       - run: node --test tests/*.test.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.64.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser.cjs
