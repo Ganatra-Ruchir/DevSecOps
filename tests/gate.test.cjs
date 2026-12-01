@@ -1,0 +1,16 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {evaluate,parseReport,auditCounts}=require('../gate.js');
+const sha='a'.repeat(40),policy={maxHigh:0,maxCritical:0,requiredJobs:['test','build'],expectedCommit:sha};
+function audit(severities=[]){const counts={info:0,low:0,moderate:0,high:0,critical:0,total:severities.length};const vulnerabilities={};severities.forEach((severity,i)=>{counts[severity]++;vulnerabilities['fixture-'+i]={severity}});return {auditReportVersion:2,vulnerabilities,metadata:{vulnerabilities:counts}};}
+function run(jobs=['test','build']){return {headSha:sha,status:'completed',conclusion:'success',jobs:jobs.map(name=>({name,status:'completed',conclusion:'success'}))};}
+const evaluateInputs=(a=audit(),r=run(),p=policy)=>evaluate({audit:a,run:r,policy:p});
+test('all required evidence and clean thresholds pass',()=>assert.equal(evaluateInputs().status,'pass'));
+test('high and critical packages fail independently',()=>{for(const level of ['high','critical'])assert.equal(evaluateInputs(audit([level])).status,'fail');});
+test('policy allows explicit high tolerance, not critical',()=>{assert.equal(evaluateInputs(audit(['high']),run(),{...policy,maxHigh:1}).status,'pass');assert.equal(evaluateInputs(audit(['critical']),run(),{...policy,maxHigh:1}).status,'fail');});
+test('missing or contradictory evidence cannot pass',()=>{assert.equal(evaluateInputs(null).status,'unknown');assert.equal(evaluateInputs(audit(),null).status,'unknown');const a=audit(['high']);a.metadata.vulnerabilities.high=0;assert.equal(evaluateInputs(a).status,'unknown');assert.equal(evaluateInputs({error:{code:'ENOAUDIT'}}).status,'unknown');});
+test('commit mismatch fails even with successful jobs',()=>assert.equal(evaluateInputs(audit(),{...run(),headSha:'b'.repeat(40)}).status,'fail'));
+test('missing, skipped, duplicate and pending jobs cannot pass',()=>{assert.equal(evaluateInputs(audit(),run(['test'])).status,'unknown');assert.equal(evaluateInputs(audit(),run(['test','test','build'])).status,'unknown');const a=run();a.jobs[0].conclusion='skipped';assert.equal(evaluateInputs(audit(),a).status,'fail');const b=run();b.status='in_progress';assert.equal(evaluateInputs(audit(),b).status,'unknown');});
+test('overall CI failure fails even if required jobs pass',()=>assert.equal(evaluateInputs(audit(),{...run(),conclusion:'failure'}).status,'fail'));
+test('invalid policies and unbounded JSON are rejected',()=>{for(const p of [{...policy,expectedCommit:'main'},{...policy,maxHigh:-1},{...policy,requiredJobs:[]},{...policy,requiredJobs:['test','test']}])assert.throws(()=>evaluateInputs(audit(),run(),p));assert.throws(()=>parseReport('['));assert.throws(()=>parseReport(' '.repeat(2000001)));});
+test('summary does not retain package names, source fields or extra CI metadata',()=>{const a=audit(['low']);a.vulnerabilities['PRIVATE_PACKAGE']=a.vulnerabilities['fixture-0'];delete a.vulnerabilities['fixture-0'];const r=run();r.jobs[0].private='PRIVATE_FIELD';const result=evaluateInputs(a,r);assert.equal(result.status,'pass');assert.ok(!JSON.stringify(result).includes('PRIVATE_PACKAGE'));assert.ok(!JSON.stringify(result).includes('PRIVATE_FIELD'));});
